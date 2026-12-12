@@ -114,10 +114,10 @@ meta:
 </template>
 
 <script setup>
-import { ref, computed, onUnmounted } from 'vue'
+import { ref, computed, onUnmounted, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQuasar } from 'quasar'
-import axios from 'axios'
+import { socket } from '../../utils/socket'
 
 const route = useRoute()
 const router = useRouter()
@@ -151,10 +151,38 @@ const forzarReactivacion = (mensaje = 'El tótem requiere activación nuevamente
   localStorage.removeItem('totem_sucursal_id')
   $q.notify({
     type: 'warning',
-    message,
+    message: mensaje,
     position: 'top'
   })
-  router.replace('/totem/activar')
+  router.replace('/totem/activartotem')
+}
+
+//le pregunta al back si este totem sigue autorizado, si no lo está, lo redirige a la pantalla de activación
+const verificarSesion = async () => {
+  console.log('[tótem] verificando sesión')
+  const totemToken = localStorage.getItem('totem_token')
+
+  if (!totemToken) {
+    console.log('[tótem] no hay token guardado')
+    forzarReactivacion()
+    return 
+  }
+
+  try {
+    const response = await fetch(`/api/totem/sesion/${sucursalId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${totemToken}` }
+    })
+
+    console.log('[tótem] respuesta del backend:', response.status)
+
+    if (response.status === 401 || response.status === 403) {
+      forzarReactivacion('El tótem fue desactivado. Actívalo nuevamente')
+    }
+
+  } catch (error) {
+    console.error('No se pudo verificar la sesión del tótem:', error)
+  }
 }
 
 const obtenerTurno = async () => {
@@ -236,8 +264,17 @@ const resetearPantalla = () => {
   segundosRestantes.value = 10
 }
 
+onMounted(() => {
+  verificarSesion()
+  socket.on('totem-actualizado', verificarSesion)
+  socket.on('connect', verificarSesion)
+})
+
+
 onUnmounted(() => {
   if (temporizador) clearInterval(temporizador)
+  socket.off('totem-actualizado', verificarSesion)
+  socket.off('connect', verificarSesion)
 })
 </script>
 

@@ -212,10 +212,11 @@ meta:
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useQuasar, copyToClipboard } from 'quasar'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth-store'
+import { socket } from "../../utils/socket"
 
 const $q = useQuasar()
 const router = useRouter()
@@ -292,8 +293,10 @@ const aplicarDatosBackend = (data) => {
   }
 }
 
-const cargarEstadoTotem = async () => {
-  cargando.value = true
+const cargarEstadoTotem = async (mostrarCarga = true) => {
+  if (mostrarCarga) {
+    cargando.value = true
+  }
   try {
     const response = await fetch('/api/admin/totem', {
       method: 'GET',
@@ -440,8 +443,18 @@ const copiarCodigo = async () => {
   }
 }
 
+const alCambiarTotem = () => {
+  cargarEstadoTotem(false)
+}
+
 onMounted(() => {
   cargarEstadoTotem()
+  socket.on('totem-actualizado', alCambiarTotem)
+
+})
+
+onUnmounted(() => {
+  socket.off('totem-actualizado', alCambiarTotem)
 })
 </script>
 
