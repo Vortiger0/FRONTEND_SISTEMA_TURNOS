@@ -206,35 +206,43 @@ const obtenerTurno = async () => {
   loading.value = true
 
   try {
-    const response = await axios.post(
-      '/api/turnos',
-      {
-        sucursalId: idNumerico
+    const response = await fetch('/api/turnos', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${totemToken}`
       },
-      {
-        headers: {
-          Authorization: `Bearer ${totemToken}`
-        }
-      }
-    )
+      body: JSON.stringify({ sucursalId: idNumerico })
+    })
 
-    miNumero.value = response.data.numero
-    turnoOtorgado.value = true
-    iniciarTemporizador()
-  } catch (error) {
-    const status = error.response?.status
+    const data = await response.json().catch(() => ({}))
 
-    if (status === 401 || status === 403) {
+    //401 o 403: tótem ya no autorizado
+    if (response.status === 401 || response.status === 403) {
       forzarReactivacion(
-        error.response?.data?.error || 'La sesión del tótem ya no es válida. Activá el tótem nuevamente.'
+        data.error || 'La sesión del tótem ya no es válida. Activá el tótem nuevamente.'
       )
       return
     }
 
+    //cualquier otro error (cupo agotado, fuera de horario, etc.) se muestra con el mensaje del backend
+    if (!response.ok) {
+      $q.notify({
+        type: 'negative',
+        message: data.error || 'No se pudo generar el turno. Intente nuevamente.',
+        position: 'top'
+      })
+      return
+    }
+
+    miNumero.value = data.numero
+    turnoOtorgado.value = true
+    iniciarTemporizador()
+  } catch (error) {
     console.error('Error al generar el turno desde el tótem:', error)
     $q.notify({
       type: 'negative',
-      message: error.response?.data?.error || 'No se pudo generar el turno. Intente nuevamente.',
+      message: 'No se pudo conectar con el servidor. Intente nuevamente.',
       position: 'top'
     })
   } finally {
