@@ -350,6 +350,9 @@ const volverADetalle = () => {
 }
 
 const confirmarTurno = async () => {
+
+  if (procesandoTurno.value) return
+
   procesandoTurno.value = true
 
   try {
