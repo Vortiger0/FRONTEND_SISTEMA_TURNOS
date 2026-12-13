@@ -261,6 +261,24 @@ const cargarSucursales = async () => {
       latitud: s.latitud,
       longitud: s.longitud
     }))
+
+  if (sedeSeleccionada.value) {
+    const anterior = sedeSeleccionada.value
+    const actualizada = sedes.value.find((s) => s.id === anterior.id)
+
+    if (actualizada) {
+      const cambioUbicacion = 
+        actualizada.latitud !== anterior.latitud ||
+        actualizada.longitud !== anterior.longitud ||
+        actualizada.direccion !== anterior.direccion
+
+        sedeSeleccionada.value = actualizada
+
+        if (cambioUbicacion && mostrarDetalle.value) {
+          nextTick(inicializarMapa)
+        }
+    }
+  }
   } catch (error) {
     console.error('Error al cargar sucursales:', error)
     $q.notify({ type: 'negative', message: 'No se pudo conectar con el servidor' })

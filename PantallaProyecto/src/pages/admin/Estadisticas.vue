@@ -170,9 +170,12 @@ meta:
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useQuasar } from 'quasar'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '../../stores/auth-store'
+import { socket } from '../../utils/socket'
+
 import {
   Chart as ChartJS,
   Title,
@@ -184,7 +187,6 @@ import {
   ArcElement
 } from 'chart.js'
 import { Bar, Doughnut } from 'vue-chartjs'
-import { useAuthStore } from '../../stores/auth-store'
 
 ChartJS.register(
   Title,
@@ -218,8 +220,8 @@ const datosBackend = ref({
   esperaPromedioMin: 0
 })
 
-const cargarEstadisticas = async () => {
-  cargando.value = true
+const cargarEstadisticas = async (mostrarCarga = true) => {
+ if (mostrarCarga) cargando.value = true
   try {
     const token = authStore.token || localStorage.getItem('token') || ''
 
@@ -253,8 +255,20 @@ const cargarEstadisticas = async () => {
   }
 }
 
+const alCambiarCola = () => {
+  cargarEstadisticas(false)
+}
+
+
 onMounted(() => {
   cargarEstadisticas()
+  socket.on('cola-actualizada', alCambiarCola)
+  socket.on('connect', alCambiarCola)
+})
+
+onUnmounted(() => {
+  socket.off('cola-actualizada', alCambiarCola)
+  socket.off('connect', alCambiarCola)
 })
 
 const totalTurnos = computed(() => {
